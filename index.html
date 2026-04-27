@@ -27,7 +27,6 @@
         .animate-zoom-in {
             animation: zoomIn 0.2s ease-out forwards;
         }
-        /* Ẩn thanh cuộn nhưng vẫn cho phép cuộn */
         .scrollbar-hide::-webkit-scrollbar {
             display: none;
         }
@@ -35,10 +34,13 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
+        /* Loại bỏ độ trễ 300ms trên mobile một cách an toàn */
+        .element-btn {
+            touch-action: manipulation;
+        }
     </style>
 </head>
-<!-- Bổ sung ontouchstart="" để sửa lỗi click delegation kinh điển trên iOS Safari -->
-<body class="bg-slate-50 font-sans text-gray-800 min-h-screen" ontouchstart="">
+<body class="bg-slate-50 font-sans text-gray-800 min-h-screen">
 
     <div class="p-2 sm:p-4 md:p-8">
         <div class="max-w-[1200px] mx-auto space-y-4 md:space-y-8">
@@ -87,10 +89,10 @@
     </div>
 
     <!-- Modal Popup -->
-    <div id="modal-backdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 animate-fade-in" onclick="closeModal(event)">
-        <div id="modal-content" class="bg-white rounded-2xl md:rounded-3xl shadow-2xl w-full max-w-md overflow-hidden relative animate-zoom-in" onclick="event.stopPropagation()">
-            <!-- Nút đóng (Không đổi kích thước khi active để mượt trên iOS) -->
-            <button id="close-modal-btn" type="button" onclick="closeModal(event)" class="absolute top-3 right-3 md:top-4 md:right-4 text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 rounded-full p-1.5 md:p-2 transition-colors z-10">
+    <div id="modal-backdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 animate-fade-in">
+        <div id="modal-content" class="bg-white rounded-2xl md:rounded-3xl shadow-2xl w-full max-w-md overflow-hidden relative animate-zoom-in">
+            <!-- Nút đóng -->
+            <button id="close-modal-btn" type="button" class="absolute top-3 right-3 md:top-4 md:right-4 text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 rounded-full p-1.5 md:p-2 transition-colors z-10">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="18" y1="6" x2="6" y2="18"></line>
                     <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -120,8 +122,8 @@
                     </div>
                 </div>
 
-                <!-- Nút đọc tên (Không dùng active:scale để iOS nhận click) -->
-                <button id="btn-read-name" type="button" onclick="playSound()" class="inline-flex items-center justify-center w-full gap-2 md:gap-3 px-4 py-3 md:px-6 md:py-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-base md:text-lg rounded-xl md:rounded-2xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md">
+                <!-- Nút đọc tên -->
+                <button id="btn-read-name" type="button" class="inline-flex items-center justify-center w-full gap-2 md:gap-3 px-4 py-3 md:px-6 md:py-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-base md:text-lg rounded-xl md:rounded-2xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                         <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
@@ -299,30 +301,54 @@
             const gridContainer = document.getElementById('grid-container');
             const legendContainer = document.getElementById('legend-container');
 
+            // --- GIẢI PHÁP ĐÁNH THỨC ÂM THANH TRÊN iOS ---
+            // iOS yêu cầu hệ thống âm thanh phải được kích hoạt bằng thao tác chạm đầu tiên của người dùng
+            let audioUnlocked = false;
+            document.body.addEventListener('touchstart', function() {
+                if (!audioUnlocked && isSpeechSupported) {
+                    const unlockMsg = new SpeechSynthesisUtterance('');
+                    window.speechSynthesis.speak(unlockMsg);
+                    audioUnlocked = true;
+                }
+            }, { once: true });
+
             // 1. Render các ô nguyên tố
             elementsData.forEach(el => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 
-                // CẬP NHẬT RẤT QUAN TRỌNG: Loại bỏ toàn bộ các CSS làm nút bị dịch chuyển (translate-y, scale) khi nhấn trên mobile. 
-                // Thay thế bằng hiệu ứng "chớp đen mờ" (active:brightness-90 active:opacity-80) để nút luôn cố định, đảm bảo iOS bắt được lệnh click.
-                btn.className = `touch-manipulation select-none relative flex flex-col items-center justify-center h-12 md:h-16 rounded-lg md:rounded-xl cursor-pointer transition-all duration-150 transform md:hover:scale-110 md:hover:shadow-2xl md:hover:z-10 border border-b-[3px] md:border-2 md:border-b-[5px] active:brightness-90 active:opacity-80 ${getElementColor(el.cat)}`;
+                // Sử dụng data-attribute để lưu số thứ tự
+                btn.dataset.num = el.num;
+                
+                // Xóa bỏ tất cả các hiệu ứng CSS có thể gây rối cho iOS (như hover, active transform)
+                btn.className = `element-btn select-none relative flex flex-col items-center justify-center h-12 md:h-16 rounded-lg md:rounded-xl cursor-pointer border border-b-[3px] md:border-2 md:border-b-[5px] active:brightness-90 ${getElementColor(el.cat)}`;
                 btn.style.gridColumn = el.col;
                 btn.style.gridRow = el.row;
                 
-                // Thuộc tính pointer-events-none đảm bảo click không bị vướng bởi thẻ <span>
                 btn.innerHTML = `
                     <span class="pointer-events-none absolute top-[2px] left-[3px] md:top-1 md:left-1 text-[8px] md:text-[10px] font-bold opacity-70">${el.num}</span>
                     <span class="pointer-events-none text-base md:text-xl font-black leading-tight mt-1">${el.symbol}</span>
                     <span class="pointer-events-none text-[6.5px] md:text-[8.5px] truncate w-full px-[2px] md:px-0.5 text-center font-bold opacity-80">${el.name}</span>
                 `;
-                
-                // TRẢ LẠI SỰ KIỆN CLICK NGUYÊN BẢN (Đã an toàn do đã fix các lỗi CSS ở trên)
-                btn.onclick = function() {
-                    openModal(el);
-                };
 
                 gridContainer.appendChild(btn);
+            });
+
+            // --- KỸ THUẬT EVENT DELEGATION: BẮT SỰ KIỆN CLICK AN TOÀN NHẤT ---
+            gridContainer.addEventListener('click', function(e) {
+                // Tìm kiếm button cha gần nhất mà người dùng vừa click vào
+                const btn = e.target.closest('.element-btn');
+                
+                // Nếu không click vào button nguyên tố thì bỏ qua
+                if (!btn) return;
+                
+                // Lấy ra số thứ tự và tìm dữ liệu nguyên tố
+                const elNum = parseInt(btn.dataset.num);
+                const elData = elementsData.find(x => x.num === elNum);
+                
+                if (elData) {
+                    openModal(elData);
+                }
             });
 
             // 2. Render chú giải màu sắc
@@ -342,6 +368,13 @@
                 btnRead.disabled = true;
                 btnRead.classList.add('opacity-50', 'cursor-not-allowed');
             }
+
+            // Gắn sự kiện chuẩn xác cho các nút trong Modal
+            document.getElementById('close-modal-btn').addEventListener('click', closeModal);
+            document.getElementById('btn-read-name').addEventListener('click', playSound);
+            document.getElementById('modal-backdrop').addEventListener('click', function(e) {
+                if (e.target === this) closeModal();
+            });
         });
 
         const modalBackdrop = document.getElementById('modal-backdrop');
@@ -369,7 +402,6 @@
         }
 
         function closeModal(event) {
-            // Ngăn sự kiện bấm đóng kích hoạt đè vào các phần tử bên dưới
             if (event) {
                 event.stopPropagation();
             }
