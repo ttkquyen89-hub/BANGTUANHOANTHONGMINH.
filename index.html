@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bảng Tuần Hoàn Hóa Học 118 Nguyên Tố</title>
+    <!-- Tích hợp Tailwind CSS qua CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+        }
+        .text-shadow-3d {
+            text-shadow: 1px 1px 0px #A04000, 2px 2px 0px #A04000, 3px 3px 0px #A04000, 4px 4px 0px rgba(0,0,0,0.3);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes zoomIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+        .animate-zoom-in {
+            animation: zoomIn 0.2s ease-out forwards;
+        }
+        /* Ẩn thanh cuộn nhưng vẫn cho phép cuộn */
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<!-- Bổ sung ontouchstart="" để sửa lỗi click delegation kinh điển trên iOS Safari -->
+<body class="bg-slate-50 font-sans text-gray-800 min-h-screen" ontouchstart="">
+
+    <div class="p-2 sm:p-4 md:p-8">
+        <div class="max-w-[1200px] mx-auto space-y-4 md:space-y-8">
+            
+            <!-- Header -->
+            <div class="text-center space-y-3 md:space-y-4 mb-4 md:mb-8 mt-2 md:mt-0">
+                <h1 class="text-3xl sm:text-4xl md:text-6xl font-black uppercase tracking-wider px-2 leading-tight text-[#D35400] text-shadow-3d">
+                    Bảng Tuần Hoàn
+                </h1>
+                <p class="inline-block bg-slate-800 text-white font-bold px-4 py-1.5 md:px-5 md:py-2 rounded-full text-[11px] md:text-sm uppercase tracking-widest shadow-lg border-2 border-slate-700">
+                    Đầy đủ 118 Nguyên tố
+                </p>
+            </div>
+
+            <!-- Hướng dẫn vuốt trên Mobile -->
+            <div class="md:hidden flex items-center justify-center gap-2 text-slate-500 text-xs font-semibold animate-pulse px-4">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                <span>Vuốt ngang để xem toàn bộ bảng</span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </div>
+
+            <!-- Lưới Bảng tuần hoàn -->
+            <div class="w-full overflow-x-auto pb-4 md:pb-8 scrollbar-hide">
+                <div id="grid-container" class="min-w-[850px] md:min-w-[1000px] grid gap-1 md:gap-2 mx-auto bg-slate-200/50 p-2.5 md:p-6 rounded-2xl md:rounded-3xl shadow-[0_10px_30px_-10px_rgba(0,0,0,0.2)] border-2 md:border-4 border-slate-300 ring-2 md:ring-4 ring-white" style="grid-template-columns: repeat(18, minmax(0, 1fr)); grid-template-rows: repeat(10, auto);">
+                    
+                    <!-- Các Placeholder tĩnh -->
+                    <div class="flex flex-col items-center justify-center border-2 border-dashed border-pink-400 bg-pink-50 rounded-lg md:rounded-xl" style="grid-column: 3; grid-row: 6;">
+                        <span class="text-[9px] md:text-xs font-bold text-pink-700">57-71</span>
+                    </div>
+                    <div class="flex flex-col items-center justify-center border-2 border-dashed border-rose-400 bg-rose-50 rounded-lg md:rounded-xl" style="grid-column: 3; grid-row: 7;">
+                        <span class="text-[9px] md:text-xs font-bold text-rose-700">89-103</span>
+                    </div>
+                    <!-- Khoảng trống phân cách giữa bảng chính và khối f -->
+                    <div class="h-2 md:h-4" style="grid-column: 1 / -1; grid-row: 8;"></div>
+
+                    <!-- Các nguyên tố sẽ được render qua JavaScript vào đây -->
+                </div>
+            </div>
+
+            <!-- Chú giải phân vùng màu sắc -->
+            <div id="legend-container" class="flex flex-wrap justify-center gap-2 md:gap-3 p-3 md:p-5 bg-white rounded-xl md:rounded-2xl shadow-xl border-2 md:border-4 border-slate-200 max-w-5xl mx-auto">
+                <!-- Javascript sẽ render vào đây -->
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Modal Popup -->
+    <div id="modal-backdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 animate-fade-in" onclick="closeModal(event)">
+        <div id="modal-content" class="bg-white rounded-2xl md:rounded-3xl shadow-2xl w-full max-w-md overflow-hidden relative animate-zoom-in" onclick="event.stopPropagation()">
+            <!-- Nút đóng (Không đổi kích thước khi active để mượt trên iOS) -->
+            <button id="close-modal-btn" type="button" onclick="closeModal(event)" class="absolute top-3 right-3 md:top-4 md:right-4 text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 rounded-full p-1.5 md:p-2 transition-colors z-10">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+
+            <div class="p-6 md:p-8 flex flex-col items-center text-center">
+                <!-- Ô nguyên tố phóng to -->
+                <div id="modal-icon-box" class="w-28 h-28 md:w-44 md:h-44 rounded-2xl md:rounded-3xl border-2 md:border-4 shadow-lg flex flex-col items-center justify-center relative mb-4 md:mb-6">
+                    <span id="modal-num" class="absolute top-2 left-3 md:top-3 md:left-4 font-bold text-sm md:text-xl opacity-70"></span>
+                    <span id="modal-symbol" class="text-5xl md:text-7xl font-black"></span>
+                    <span id="modal-mass" class="text-xs md:text-base font-semibold opacity-80 mt-1 md:mt-2"></span>
+                </div>
+                
+                <h2 id="modal-name" class="text-2xl md:text-4xl font-extrabold text-slate-800 mb-1"></h2>
+                <p id="modal-category" class="text-slate-500 font-semibold text-sm md:text-lg mb-5 md:mb-8"></p>
+                
+                <!-- Thông số chi tiết -->
+                <div class="grid grid-cols-2 gap-3 md:gap-4 text-sm w-full mb-6 md:mb-8">
+                    <div class="bg-slate-50 p-3 md:p-4 rounded-xl md:rounded-2xl shadow-inner border border-slate-100">
+                        <p class="text-slate-400 text-[10px] md:text-xs uppercase tracking-widest font-semibold mb-1">Số hiệu (Z)</p>
+                        <p id="modal-num-detail" class="font-bold text-xl md:text-2xl text-slate-700"></p>
+                    </div>
+                    <div class="bg-slate-50 p-3 md:p-4 rounded-xl md:rounded-2xl shadow-inner border border-slate-100">
+                        <p class="text-slate-400 text-[10px] md:text-xs uppercase tracking-widest font-semibold mb-1">Khối lượng</p>
+                        <p id="modal-mass-detail" class="font-bold text-xl md:text-2xl text-slate-700"></p>
+                    </div>
+                </div>
+
+                <!-- Nút đọc tên (Không dùng active:scale để iOS nhận click) -->
+                <button id="btn-read-name" type="button" onclick="playSound()" class="inline-flex items-center justify-center w-full gap-2 md:gap-3 px-4 py-3 md:px-6 md:py-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-base md:text-lg rounded-xl md:rounded-2xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                    <span>Đọc tên chuẩn IUPAC</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logic JavaScript -->
+    <script>
+        // Dữ liệu 118 nguyên tố
+        const elementsData = [
+            // Chu kỳ 1
+            { num: 1, symbol: 'H', name: 'Hydrogen', mass: '1.008', col: 1, row: 1, cat: 'nonmetal', categoryName: 'Phi kim' },
+            { num: 2, symbol: 'He', name: 'Helium', mass: '4.0026', col: 18, row: 1, cat: 'noble', categoryName: 'Khí hiếm' },
+            // Chu kỳ 2
+            { num: 3, symbol: 'Li', name: 'Lithium', mass: '6.94', col: 1, row: 2, cat: 'alkali', categoryName: 'Kim loại kiềm' },
+            { num: 4, symbol: 'Be', name: 'Beryllium', mass: '9.0122', col: 2, row: 2, cat: 'alkaline-earth', categoryName: 'Kim loại kiềm thổ' },
+            { num: 5, symbol: 'B', name: 'Boron', mass: '10.81', col: 13, row: 2, cat: 'metalloid', categoryName: 'Á kim' },
+            { num: 6, symbol: 'C', name: 'Carbon', mass: '12.011', col: 14, row: 2, cat: 'nonmetal', categoryName: 'Phi kim' },
+            { num: 7, symbol: 'N', name: 'Nitrogen', mass: '14.007', col: 15, row: 2, cat: 'nonmetal', categoryName: 'Phi kim' },
+            { num: 8, symbol: 'O', name: 'Oxygen', mass: '15.999', col: 16, row: 2, cat: 'nonmetal', categoryName: 'Phi kim' },
+            { num: 9, symbol: 'F', name: 'Fluorine', mass: '18.998', col: 17, row: 2, cat: 'halogen', categoryName: 'Halogen' },
+            { num: 10, symbol: 'Ne', name: 'Neon', mass: '20.180', col: 18, row: 2, cat: 'noble', categoryName: 'Khí hiếm' },
+            // Chu kỳ 3
+            { num: 11, symbol: 'Na', name: 'Sodium', mass: '22.990', col: 1, row: 3, cat: 'alkali', categoryName: 'Kim loại kiềm' },
+            { num: 12, symbol: 'Mg', name: 'Magnesium', mass: '24.305', col: 2, row: 3, cat: 'alkaline-earth', categoryName: 'Kim loại kiềm thổ' },
+            { num: 13, symbol: 'Al', name: 'Aluminium', mass: '26.982', col: 13, row: 3, cat: 'post-transition', categoryName: 'Kim loại khác' },
+            { num: 14, symbol: 'Si', name: 'Silicon', mass: '28.085', col: 14, row: 3, cat: 'metalloid', categoryName: 'Á kim' },
+            { num: 15, symbol: 'P', name: 'Phosphorus', mass: '30.974', col: 15, row: 3, cat: 'nonmetal', categoryName: 'Phi kim' },
+            { num: 16, symbol: 'S', name: 'Sulfur', mass: '32.06', col: 16, row: 3, cat: 'nonmetal', categoryName: 'Phi kim' },
+            { num: 17, symbol: 'Cl', name: 'Chlorine', mass: '35.45', col: 17, row: 3, cat: 'halogen', categoryName: 'Halogen' },
+            { num: 18, symbol: 'Ar', name: 'Argon', mass: '39.95', col: 18, row: 3, cat: 'noble', categoryName: 'Khí hiếm' },
+            // Chu kỳ 4
+            { num: 19, symbol: 'K', name: 'Potassium', mass: '39.098', col: 1, row: 4, cat: 'alkali', categoryName: 'Kim loại kiềm' },
+            { num: 20, symbol: 'Ca', name: 'Calcium', mass: '40.078', col: 2, row: 4, cat: 'alkaline-earth', categoryName: 'Kim loại kiềm thổ' },
+            { num: 21, symbol: 'Sc', name: 'Scandium', mass: '44.956', col: 3, row: 4, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 22, symbol: 'Ti', name: 'Titanium', mass: '47.867', col: 4, row: 4, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 23, symbol: 'V', name: 'Vanadium', mass: '50.942', col: 5, row: 4, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 24, symbol: 'Cr', name: 'Chromium', mass: '51.996', col: 6, row: 4, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 25, symbol: 'Mn', name: 'Manganese', mass: '54.938', col: 7, row: 4, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 26, symbol: 'Fe', name: 'Iron', mass: '55.845', col: 8, row: 4, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 27, symbol: 'Co', name: 'Cobalt', mass: '58.933', col: 9, row: 4, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 28, symbol: 'Ni', name: 'Nickel', mass: '58.693', col: 10, row: 4, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 29, symbol: 'Cu', name: 'Copper', mass: '63.546', col: 11, row: 4, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 30, symbol: 'Zn', name: 'Zinc', mass: '65.38', col: 12, row: 4, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 31, symbol: 'Ga', name: 'Gallium', mass: '69.723', col: 13, row: 4, cat: 'post-transition', categoryName: 'Kim loại khác' },
+            { num: 32, symbol: 'Ge', name: 'Germanium', mass: '72.630', col: 14, row: 4, cat: 'metalloid', categoryName: 'Á kim' },
+            { num: 33, symbol: 'As', name: 'Arsenic', mass: '74.922', col: 15, row: 4, cat: 'metalloid', categoryName: 'Á kim' },
+            { num: 34, symbol: 'Se', name: 'Selenium', mass: '78.971', col: 16, row: 4, cat: 'nonmetal', categoryName: 'Phi kim' },
+            { num: 35, symbol: 'Br', name: 'Bromine', mass: '79.904', col: 17, row: 4, cat: 'halogen', categoryName: 'Halogen' },
+            { num: 36, symbol: 'Kr', name: 'Krypton', mass: '83.798', col: 18, row: 4, cat: 'noble', categoryName: 'Khí hiếm' },
+            // Chu kỳ 5
+            { num: 37, symbol: 'Rb', name: 'Rubidium', mass: '85.468', col: 1, row: 5, cat: 'alkali', categoryName: 'Kim loại kiềm' },
+            { num: 38, symbol: 'Sr', name: 'Strontium', mass: '87.62', col: 2, row: 5, cat: 'alkaline-earth', categoryName: 'Kim loại kiềm thổ' },
+            { num: 39, symbol: 'Y', name: 'Yttrium', mass: '88.906', col: 3, row: 5, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 40, symbol: 'Zr', name: 'Zirconium', mass: '91.224', col: 4, row: 5, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 41, symbol: 'Nb', name: 'Niobium', mass: '92.906', col: 5, row: 5, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 42, symbol: 'Mo', name: 'Molybdenum', mass: '95.95', col: 6, row: 5, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 43, symbol: 'Tc', name: 'Technetium', mass: '(98)', col: 7, row: 5, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 44, symbol: 'Ru', name: 'Ruthenium', mass: '101.07', col: 8, row: 5, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 45, symbol: 'Rh', name: 'Rhodium', mass: '102.91', col: 9, row: 5, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 46, symbol: 'Pd', name: 'Palladium', mass: '106.42', col: 10, row: 5, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 47, symbol: 'Ag', name: 'Silver', mass: '107.87', col: 11, row: 5, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 48, symbol: 'Cd', name: 'Cadmium', mass: '112.41', col: 12, row: 5, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 49, symbol: 'In', name: 'Indium', mass: '114.82', col: 13, row: 5, cat: 'post-transition', categoryName: 'Kim loại khác' },
+            { num: 50, symbol: 'Sn', name: 'Tin', mass: '118.71', col: 14, row: 5, cat: 'post-transition', categoryName: 'Kim loại khác' },
+            { num: 51, symbol: 'Sb', name: 'Antimony', mass: '121.76', col: 15, row: 5, cat: 'metalloid', categoryName: 'Á kim' },
+            { num: 52, symbol: 'Te', name: 'Tellurium', mass: '127.60', col: 16, row: 5, cat: 'metalloid', categoryName: 'Á kim' },
+            { num: 53, symbol: 'I', name: 'Iodine', mass: '126.90', col: 17, row: 5, cat: 'halogen', categoryName: 'Halogen' },
+            { num: 54, symbol: 'Xe', name: 'Xenon', mass: '131.29', col: 18, row: 5, cat: 'noble', categoryName: 'Khí hiếm' },
+            // Chu kỳ 6
+            { num: 55, symbol: 'Cs', name: 'Caesium', mass: '132.91', col: 1, row: 6, cat: 'alkali', categoryName: 'Kim loại kiềm' },
+            { num: 56, symbol: 'Ba', name: 'Barium', mass: '137.33', col: 2, row: 6, cat: 'alkaline-earth', categoryName: 'Kim loại kiềm thổ' },
+            // 57-71 Lanthanides
+            { num: 72, symbol: 'Hf', name: 'Hafnium', mass: '178.49', col: 4, row: 6, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 73, symbol: 'Ta', name: 'Tantalum', mass: '180.95', col: 5, row: 6, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 74, symbol: 'W', name: 'Tungsten', mass: '183.84', col: 6, row: 6, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 75, symbol: 'Re', name: 'Rhenium', mass: '186.21', col: 7, row: 6, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 76, symbol: 'Os', name: 'Osmium', mass: '190.23', col: 8, row: 6, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 77, symbol: 'Ir', name: 'Iridium', mass: '192.22', col: 9, row: 6, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 78, symbol: 'Pt', name: 'Platinum', mass: '195.08', col: 10, row: 6, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 79, symbol: 'Au', name: 'Gold', mass: '196.97', col: 11, row: 6, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 80, symbol: 'Hg', name: 'Mercury', mass: '200.59', col: 12, row: 6, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 81, symbol: 'Tl', name: 'Thallium', mass: '204.38', col: 13, row: 6, cat: 'post-transition', categoryName: 'Kim loại khác' },
+            { num: 82, symbol: 'Pb', name: 'Lead', mass: '207.2', col: 14, row: 6, cat: 'post-transition', categoryName: 'Kim loại khác' },
+            { num: 83, symbol: 'Bi', name: 'Bismuth', mass: '208.98', col: 15, row: 6, cat: 'post-transition', categoryName: 'Kim loại khác' },
+            { num: 84, symbol: 'Po', name: 'Polonium', mass: '(209)', col: 16, row: 6, cat: 'post-transition', categoryName: 'Kim loại khác' },
+            { num: 85, symbol: 'At', name: 'Astatine', mass: '(210)', col: 17, row: 6, cat: 'halogen', categoryName: 'Halogen' },
+            { num: 86, symbol: 'Rn', name: 'Radon', mass: '(222)', col: 18, row: 6, cat: 'noble', categoryName: 'Khí hiếm' },
+            // Chu kỳ 7
+            { num: 87, symbol: 'Fr', name: 'Francium', mass: '(223)', col: 1, row: 7, cat: 'alkali', categoryName: 'Kim loại kiềm' },
+            { num: 88, symbol: 'Ra', name: 'Radium', mass: '(226)', col: 2, row: 7, cat: 'alkaline-earth', categoryName: 'Kim loại kiềm thổ' },
+            // 89-103 Actinides
+            { num: 104, symbol: 'Rf', name: 'Rutherfordium', mass: '(267)', col: 4, row: 7, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 105, symbol: 'Db', name: 'Dubnium', mass: '(268)', col: 5, row: 7, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 106, symbol: 'Sg', name: 'Seaborgium', mass: '(269)', col: 6, row: 7, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 107, symbol: 'Bh', name: 'Bohrium', mass: '(270)', col: 7, row: 7, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 108, symbol: 'Hs', name: 'Hassium', mass: '(269)', col: 8, row: 7, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 109, symbol: 'Mt', name: 'Meitnerium', mass: '(278)', col: 9, row: 7, cat: 'unknown', categoryName: 'Chưa rõ' },
+            { num: 110, symbol: 'Ds', name: 'Darmstadtium', mass: '(281)', col: 10, row: 7, cat: 'unknown', categoryName: 'Chưa rõ' },
+            { num: 111, symbol: 'Rg', name: 'Roentgenium', mass: '(282)', col: 11, row: 7, cat: 'unknown', categoryName: 'Chưa rõ' },
+            { num: 112, symbol: 'Cn', name: 'Copernicium', mass: '(285)', col: 12, row: 7, cat: 'transition', categoryName: 'Kim loại chuyển tiếp' },
+            { num: 113, symbol: 'Nh', name: 'Nihonium', mass: '(286)', col: 13, row: 7, cat: 'unknown', categoryName: 'Chưa rõ' },
+            { num: 114, symbol: 'Fl', name: 'Flerovium', mass: '(289)', col: 14, row: 7, cat: 'unknown', categoryName: 'Chưa rõ' },
+            { num: 115, symbol: 'Mc', name: 'Moscovium', mass: '(290)', col: 15, row: 7, cat: 'unknown', categoryName: 'Chưa rõ' },
+            { num: 116, symbol: 'Lv', name: 'Livermorium', mass: '(293)', col: 16, row: 7, cat: 'unknown', categoryName: 'Chưa rõ' },
+            { num: 117, symbol: 'Ts', name: 'Tennessine', mass: '(294)', col: 17, row: 7, cat: 'unknown', categoryName: 'Chưa rõ' },
+            { num: 118, symbol: 'Og', name: 'Oganesson', mass: '(294)', col: 18, row: 7, cat: 'unknown', categoryName: 'Chưa rõ' },
+            
+            // Họ Lanthan
+            { num: 57, symbol: 'La', name: 'Lanthanum', mass: '138.91', col: 4, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+            { num: 58, symbol: 'Ce', name: 'Cerium', mass: '140.12', col: 5, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+            { num: 59, symbol: 'Pr', name: 'Praseodymium', mass: '140.91', col: 6, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+            { num: 60, symbol: 'Nd', name: 'Neodymium', mass: '144.24', col: 7, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+            { num: 61, symbol: 'Pm', name: 'Promethium', mass: '(145)', col: 8, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+            { num: 62, symbol: 'Sm', name: 'Samarium', mass: '150.36', col: 9, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+            { num: 63, symbol: 'Eu', name: 'Europium', mass: '151.96', col: 10, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+            { num: 64, symbol: 'Gd', name: 'Gadolinium', mass: '157.25', col: 11, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+            { num: 65, symbol: 'Tb', name: 'Terbium', mass: '158.93', col: 12, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+            { num: 66, symbol: 'Dy', name: 'Dysprosium', mass: '162.50', col: 13, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+            { num: 67, symbol: 'Ho', name: 'Holmium', mass: '164.93', col: 14, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+            { num: 68, symbol: 'Er', name: 'Erbium', mass: '167.26', col: 15, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+            { num: 69, symbol: 'Tm', name: 'Thulium', mass: '168.93', col: 16, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+            { num: 70, symbol: 'Yb', name: 'Ytterbium', mass: '173.05', col: 17, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+            { num: 71, symbol: 'Lu', name: 'Lutetium', mass: '174.97', col: 18, row: 9, cat: 'lanthanide', categoryName: 'Họ Lanthan' },
+
+            // Họ Actin
+            { num: 89, symbol: 'Ac', name: 'Actinium', mass: '(227)', col: 4, row: 10, cat: 'actinide', categoryName: 'Họ Actin' },
+            { num: 90, symbol: 'Th', name: 'Thorium', mass: '232.04', col: 5, row: 10, cat: 'actinide', categoryName: 'Họ Actin' },
+            { num: 91, symbol: 'Pa', name: 'Protactinium', mass: '231.04', col: 6, row: 10, cat: 'actinide', categoryName: 'Họ Actin' },
+            { num: 92, symbol: 'U', name: 'Uranium', mass: '238.03', col: 7, row: 10, cat: 'actinide', categoryName: 'Họ Actin' },
+            { num: 93, symbol: 'Np', name: 'Neptunium', mass: '(237)', col: 8, row: 10, cat: 'actinide', categoryName: 'Họ Actin' },
+            { num: 94, symbol: 'Pu', name: 'Plutonium', mass: '(244)', col: 9, row: 10, cat: 'actinide', categoryName: 'Họ Actin' },
+            { num: 95, symbol: 'Am', name: 'Americium', mass: '(243)', col: 10, row: 10, cat: 'actinide', categoryName: 'Họ Actin' },
+            { num: 96, symbol: 'Cm', name: 'Curium', mass: '(247)', col: 11, row: 10, cat: 'actinide', categoryName: 'Họ Actin' },
+            { num: 97, symbol: 'Bk', name: 'Berkelium', mass: '(247)', col: 12, row: 10, cat: 'actinide', categoryName: 'Họ Actin' },
+            { num: 98, symbol: 'Cf', name: 'Californium', mass: '(251)', col: 13, row: 10, cat: 'actinide', categoryName: 'Họ Actin' },
+            { num: 99, symbol: 'Es', name: 'Einsteinium', mass: '(252)', col: 14, row: 10, cat: 'actinide', categoryName: 'Họ Actin' },
+            { num: 100, symbol: 'Fm', name: 'Fermium', mass: '(257)', col: 15, row: 10, cat: 'actinide', categoryName: 'Họ Actin' },
+            { num: 101, symbol: 'Md', name: 'Mendelevium', mass: '(258)', col: 16, row: 10, cat: 'actinide', categoryName: 'Họ Actin' },
+            { num: 102, symbol: 'No', name: 'Nobelium', mass: '(259)', col: 17, row: 10, cat: 'actinide', categoryName: 'Họ Actin' },
+            { num: 103, symbol: 'Lr', name: 'Lawrencium', mass: '(262)', col: 18, row: 10, cat: 'actinide', categoryName: 'Họ Actin' }
+        ];
+
+        // Màu sắc phân loại
+        const categories = [
+            { id: 'nonmetal', name: 'Phi kim', color: 'bg-green-200 border-green-500' },
+            { id: 'noble', name: 'Khí hiếm', color: 'bg-purple-200 border-purple-500' },
+            { id: 'alkali', name: 'Kim loại kiềm', color: 'bg-red-200 border-red-500' },
+            { id: 'alkaline-earth', name: 'Kim loại kiềm thổ', color: 'bg-orange-200 border-orange-500' },
+            { id: 'transition', name: 'Kim loại chuyển tiếp', color: 'bg-yellow-200 border-yellow-500' },
+            { id: 'post-transition', name: 'Kim loại khác', color: 'bg-blue-200 border-blue-500' },
+            { id: 'metalloid', name: 'Á kim', color: 'bg-teal-200 border-teal-500' },
+            { id: 'halogen', name: 'Halogen', color: 'bg-cyan-200 border-cyan-500' },
+            { id: 'lanthanide', name: 'Họ Lanthan', color: 'bg-pink-200 border-pink-500' },
+            { id: 'actinide', name: 'Họ Actin', color: 'bg-rose-200 border-rose-500' },
+            { id: 'unknown', name: 'Chưa rõ', color: 'bg-slate-200 border-slate-400' }
+        ];
+
+        let selectedElement = null;
+        let isSpeechSupported = 'speechSynthesis' in window;
+
+        // Hàm lấy class màu sắc theo phân loại
+        function getElementColor(cat) {
+            const category = categories.find(c => c.id === cat);
+            return category ? `${category.color} text-gray-800` : 'bg-gray-200 text-gray-800';
+        }
+
+        // Khởi tạo giao diện khi trang tải xong
+        document.addEventListener('DOMContentLoaded', () => {
+            const gridContainer = document.getElementById('grid-container');
+            const legendContainer = document.getElementById('legend-container');
+
+            // 1. Render các ô nguyên tố
+            elementsData.forEach(el => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                
+                // CẬP NHẬT RẤT QUAN TRỌNG: Loại bỏ toàn bộ các CSS làm nút bị dịch chuyển (translate-y, scale) khi nhấn trên mobile. 
+                // Thay thế bằng hiệu ứng "chớp đen mờ" (active:brightness-90 active:opacity-80) để nút luôn cố định, đảm bảo iOS bắt được lệnh click.
+                btn.className = `touch-manipulation select-none relative flex flex-col items-center justify-center h-12 md:h-16 rounded-lg md:rounded-xl cursor-pointer transition-all duration-150 transform md:hover:scale-110 md:hover:shadow-2xl md:hover:z-10 border border-b-[3px] md:border-2 md:border-b-[5px] active:brightness-90 active:opacity-80 ${getElementColor(el.cat)}`;
+                btn.style.gridColumn = el.col;
+                btn.style.gridRow = el.row;
+                
+                // Thuộc tính pointer-events-none đảm bảo click không bị vướng bởi thẻ <span>
+                btn.innerHTML = `
+                    <span class="pointer-events-none absolute top-[2px] left-[3px] md:top-1 md:left-1 text-[8px] md:text-[10px] font-bold opacity-70">${el.num}</span>
+                    <span class="pointer-events-none text-base md:text-xl font-black leading-tight mt-1">${el.symbol}</span>
+                    <span class="pointer-events-none text-[6.5px] md:text-[8.5px] truncate w-full px-[2px] md:px-0.5 text-center font-bold opacity-80">${el.name}</span>
+                `;
+                
+                // TRẢ LẠI SỰ KIỆN CLICK NGUYÊN BẢN (Đã an toàn do đã fix các lỗi CSS ở trên)
+                btn.onclick = function() {
+                    openModal(el);
+                };
+
+                gridContainer.appendChild(btn);
+            });
+
+            // 2. Render chú giải màu sắc
+            categories.forEach(cat => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center gap-1.5 md:gap-2 text-[10px] md:text-xs font-bold text-slate-700 bg-slate-50 px-2.5 py-1.5 md:px-3 md:py-2 rounded-lg md:rounded-xl shadow-sm border md:border-2 border-slate-100';
+                div.innerHTML = `
+                    <div class="w-3 h-3 md:w-4 md:h-4 rounded-full border md:border-2 ${cat.color}"></div>
+                    <span>${cat.name}</span>
+                `;
+                legendContainer.appendChild(div);
+            });
+
+            // Kiểm tra hỗ trợ speech và disable nút nếu cần
+            if (!isSpeechSupported) {
+                const btnRead = document.getElementById('btn-read-name');
+                btnRead.disabled = true;
+                btnRead.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        });
+
+        const modalBackdrop = document.getElementById('modal-backdrop');
+
+        function openModal(el) {
+            selectedElement = el;
+            
+            document.getElementById('modal-num').innerText = el.num;
+            document.getElementById('modal-symbol').innerText = el.symbol;
+            document.getElementById('modal-mass').innerText = el.mass;
+            document.getElementById('modal-name').innerText = el.name;
+            document.getElementById('modal-category').innerText = el.categoryName;
+            document.getElementById('modal-num-detail').innerText = el.num;
+            document.getElementById('modal-mass-detail').innerText = el.mass;
+            
+            const iconBox = document.getElementById('modal-icon-box');
+            iconBox.className = `w-28 h-28 md:w-44 md:h-44 rounded-2xl md:rounded-3xl border-2 md:border-4 shadow-lg flex flex-col items-center justify-center relative mb-4 md:mb-6 ${getElementColor(el.cat)}`;
+
+            modalBackdrop.classList.remove('hidden');
+            modalBackdrop.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+
+            // TỰ ĐỘNG ĐỌC TÊN NGUYÊN TỐ NGAY KHI MỞ THÔNG TIN
+            playSound();
+        }
+
+        function closeModal(event) {
+            // Ngăn sự kiện bấm đóng kích hoạt đè vào các phần tử bên dưới
+            if (event) {
+                event.stopPropagation();
+            }
+            selectedElement = null;
+            modalBackdrop.classList.add('hidden');
+            modalBackdrop.classList.remove('flex');
+            document.body.style.overflow = 'unset';
+            // Huỷ đọc khi đóng
+            if(window.speechSynthesis) window.speechSynthesis.cancel();
+        }
+
+        // Chức năng đọc tên (Text-to-Speech)
+        function playSound() {
+            if (isSpeechSupported && selectedElement) {
+                window.speechSynthesis.cancel(); 
+                const utterance = new SpeechSynthesisUtterance(selectedElement.name);
+                utterance.lang = 'en-US'; 
+                utterance.rate = 0.85; // Giảm tốc độ một chút để nghe rõ chuẩn IUPAC hơn    
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+    </script>
+</body>
+</html>
